@@ -9,6 +9,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.example.pastillerointeligente.utils.AlarmaHelper;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -186,13 +187,17 @@ public class CrearHorarioActivity extends AppCompatActivity {
                 Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
                 return;
             }
+            horario.setId(nuevoId); // la alarma necesita el id real
             Toast.makeText(this, "Horario creado", Toast.LENGTH_SHORT).show();
         } else {
             dbHelper.actualizarHorario(horario);
             Toast.makeText(this, "Horario actualizado", Toast.LENGTH_SHORT).show();
         }
 
-        finish(); // vuelve a la lista, que se recarga en onResume
+        // Programa (o reprograma) la alarma de este horario
+        AlarmaHelper.programar(this, horario);
+
+        finish();
     }
 
     // ===================== Auxiliares =====================

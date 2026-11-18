@@ -1,14 +1,20 @@
 package com.example.pastillerointeligente.activities;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -16,6 +22,8 @@ import com.example.pastillerointeligente.R;
 import com.example.pastillerointeligente.adapters.HorarioAdapter;
 import com.example.pastillerointeligente.db.PastilleroDbHelper;
 import com.example.pastillerointeligente.models.Horario;
+import com.example.pastillerointeligente.utils.AlarmaHelper;
+import com.example.pastillerointeligente.utils.NotificacionHelper;
 import com.example.pastillerointeligente.utils.SesionManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -32,6 +40,16 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
     private PastilleroDbHelper dbHelper;
     private SesionManager sesion;
     private HorarioAdapter adapter;
+
+    // Pide el permiso de notificaciones (Android 13 o superior)
+    private final ActivityResultLauncher<String> permisoNotificaciones =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (!concedido) {
+                    Toast.makeText(this,
+                            "Sin permiso de notificaciones no recibirás los avisos",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,9 +75,13 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
                 startActivity(new Intent(this, CrearHorarioActivity.class)));
 
         btnCerrarSesion.setOnClickListener(v -> confirmarCerrarSesion());
+
+        // Notificaciones y alarmas
+        NotificacionHelper.crearCanal(this);
+        pedirPermisoNotificaciones();
+        AlarmaHelper.reprogramarTodos(this);
     }
 
-    // Se recarga cada vez que se vuelve a esta pantalla (por ejemplo, después de crear o editar)
     @Override
     protected void onResume() {
         super.onResume();
@@ -70,6 +92,14 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         List<Horario> lista = dbHelper.obtenerHorarios(sesion.getUsuarioId());
         adapter.actualizarLista(lista);
         tvVacio.setVisibility(lista.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void pedirPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     // ===================== Acciones de cada tarjeta =====================
@@ -88,6 +118,7 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
                 .setMessage("¿Seguro que quieres eliminar " + horario.getMedicamento()
                         + " de las " + horario.getHoraTexto() + "?")
                 .setPositiveButton("Eliminar", (dialog, which) -> {
+                    AlarmaHelper.cancelar(this, horario.getId());
                     dbHelper.eliminarHorario(horario.getId());
                     cargarHorarios();
                     Toast.makeText(this, "Horario eliminado", Toast.LENGTH_SHORT).show();
@@ -100,6 +131,7 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
     public void onCambiarActivo(Horario horario, boolean activo) {
         horario.setActivo(activo);
         dbHelper.actualizarHorario(horario);
+        AlarmaHelper.programar(this, horario); // si está pausado, la cancela
         rvHorarios.post(this::cargarHorarios);
         Toast.makeText(this, activo ? "Horario activado" : "Horario pausado",
                 Toast.LENGTH_SHORT).show();
@@ -110,8 +142,9 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
     private void confirmarCerrarSesion() {
         new AlertDialog.Builder(this)
                 .setTitle("Cerrar sesión")
-                .setMessage("¿Quieres cerrar tu sesión?")
+                .setMessage("¿Quieres cerrar tu sesión? Dejarás de recibir los avisos.")
                 .setPositiveButton("Salir", (dialog, which) -> {
+                    AlarmaHelper.cancelarTodos(this, sesion.getUsuarioId());
                     sesion.cerrarSesion();
                     Intent intent = new Intent(this, LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
