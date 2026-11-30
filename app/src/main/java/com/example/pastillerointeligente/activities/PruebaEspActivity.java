@@ -87,7 +87,7 @@ public class PruebaEspActivity extends AppCompatActivity {
         }
 
         Horario h = lista.get(0);
-        enviarHorario(h.getMedicamento(), h.getMomento(), h.getHora(), h.getMinuto(), h.getDias());
+        enviarHorario(h.getMedicamento(), h.getHora(), h.getMinuto(), h.getDias());
     }
 
     private void enviarHorarioEnUnMinuto() {
@@ -104,19 +104,13 @@ public class PruebaEspActivity extends AppCompatActivity {
             medicamento = lista.get(0).getMedicamento();
         }
 
-        String momento;
-        if (hora < 12) momento = "Mañana";
-        else if (hora < 19) momento = "Tarde";
-        else momento = "Noche";
-
-        enviarHorario(medicamento, momento, hora, minuto, "1111111");
+        enviarHorario(medicamento, hora, minuto, "1111111");
     }
 
-    private void enviarHorario(String medicamento, String momento, int hora, int minuto, String dias) {
+    private void enviarHorario(String medicamento, int hora, int minuto, String dias) {
         try {
             String ruta = "/horario"
                     + "?medicamento=" + URLEncoder.encode(medicamento, "UTF-8")
-                    + "&momento=" + URLEncoder.encode(momento, "UTF-8")
                     + "&hora=" + hora
                     + "&minuto=" + minuto
                     + "&dias=" + dias;

@@ -45,7 +45,6 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
         Horario horario = listaHorarios.get(position);
 
         holder.tvHora.setText(horario.getHoraTexto());
-        holder.tvMomento.setText(iconoMomento(horario.getMomento()));
         holder.tvMedicamento.setText(horario.getMedicamento());
         holder.tvDias.setText(horario.getDiasTexto());
 
@@ -72,24 +71,14 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
         notifyDataSetChanged();
     }
 
-    private String iconoMomento(String momento) {
-        switch (momento) {
-            case "Mañana": return "☀️ Mañana";
-            case "Tarde":  return "🌤️ Tarde";
-            case "Noche":  return "🌙 Noche";
-            default:       return momento;
-        }
-    }
-
     static class HorarioViewHolder extends RecyclerView.ViewHolder {
-        TextView tvHora, tvMomento, tvMedicamento, tvDias;
+        TextView tvHora, tvMedicamento, tvDias;
         SwitchCompat swActivo;
         ImageButton btnEliminar;
 
         HorarioViewHolder(@NonNull View itemView) {
             super(itemView);
             tvHora = itemView.findViewById(R.id.tvHora);
-            tvMomento = itemView.findViewById(R.id.tvMomento);
             tvMedicamento = itemView.findViewById(R.id.tvMedicamento);
             tvDias = itemView.findViewById(R.id.tvDias);
             swActivo = itemView.findViewById(R.id.swActivo);

@@ -19,7 +19,7 @@ import java.util.List;
 public class PastilleroDbHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pastillero.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     private static final String SQL_CREATE_USUARIOS =
             "CREATE TABLE " + UsuarioEntry.TABLE_NAME + " (" +
@@ -33,7 +33,6 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                     HorarioEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     HorarioEntry.COLUMN_USUARIO_ID + " INTEGER NOT NULL, " +
                     HorarioEntry.COLUMN_MEDICAMENTO + " TEXT NOT NULL, " +
-                    HorarioEntry.COLUMN_MOMENTO + " TEXT NOT NULL, " +
                     HorarioEntry.COLUMN_HORA + " INTEGER NOT NULL, " +
                     HorarioEntry.COLUMN_MINUTO + " INTEGER NOT NULL, " +
                     HorarioEntry.COLUMN_DIAS + " TEXT NOT NULL, " +
@@ -60,9 +59,11 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + HorarioEntry.TABLE_NAME);
-        db.execSQL("DROP TABLE IF EXISTS " + UsuarioEntry.TABLE_NAME);
-        onCreate(db);
+        if (oldVersion < 2) {
+            // Versión 2: se quitó la columna "momento". Se recrea solo la tabla de horarios.
+            db.execSQL("DROP TABLE IF EXISTS " + HorarioEntry.TABLE_NAME);
+            db.execSQL(SQL_CREATE_HORARIOS);
+        }
     }
 
     // =========================== USUARIOS ===========================
@@ -191,7 +192,6 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
         ContentValues values = new ContentValues();
         values.put(HorarioEntry.COLUMN_USUARIO_ID, h.getUsuarioId());
         values.put(HorarioEntry.COLUMN_MEDICAMENTO, h.getMedicamento());
-        values.put(HorarioEntry.COLUMN_MOMENTO, h.getMomento());
         values.put(HorarioEntry.COLUMN_HORA, h.getHora());
         values.put(HorarioEntry.COLUMN_MINUTO, h.getMinuto());
         values.put(HorarioEntry.COLUMN_DIAS, h.getDias());
@@ -204,7 +204,6 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                 c.getLong(c.getColumnIndexOrThrow(HorarioEntry._ID)),
                 c.getLong(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_USUARIO_ID)),
                 c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_MEDICAMENTO)),
-                c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_MOMENTO)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_HORA)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_MINUTO)),
                 c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_DIAS)),

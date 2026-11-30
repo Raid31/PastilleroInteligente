@@ -17,7 +17,6 @@ public final class PastilleroContract {
         public static final String TABLE_NAME = "horarios";
         public static final String COLUMN_USUARIO_ID = "usuario_id";
         public static final String COLUMN_MEDICAMENTO = "medicamento";
-        public static final String COLUMN_MOMENTO = "momento";          // Mañana, Tarde o Noche
         public static final String COLUMN_HORA = "hora";                // 0 - 23
         public static final String COLUMN_MINUTO = "minuto";            // 0 - 59
         public static final String COLUMN_DIAS = "dias";                // "1111111" = Lun a Dom

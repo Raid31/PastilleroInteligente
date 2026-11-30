@@ -7,18 +7,16 @@ public class Horario {
     private long id;
     private long usuarioId;
     private String medicamento;
-    private String momento;
     private int hora;
     private int minuto;
     private String dias;      // 7 caracteres: Lun, Mar, Mié, Jue, Vie, Sáb, Dom
     private boolean activo;
 
-    public Horario(long id, long usuarioId, String medicamento, String momento,
+    public Horario(long id, long usuarioId, String medicamento,
                    int hora, int minuto, String dias, boolean activo) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.medicamento = medicamento;
-        this.momento = momento;
         this.hora = hora;
         this.minuto = minuto;
         this.dias = dias;
@@ -59,9 +57,6 @@ public class Horario {
 
     public String getMedicamento() { return medicamento; }
     public void setMedicamento(String medicamento) { this.medicamento = medicamento; }
-
-    public String getMomento() { return momento; }
-    public void setMomento(String momento) { this.momento = momento; }
 
     public int getHora() { return hora; }
     public void setHora(int hora) { this.hora = hora; }

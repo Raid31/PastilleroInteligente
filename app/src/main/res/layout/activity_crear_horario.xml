@@ -34,42 +34,6 @@
             android:hint="Ej: Paracetamol 500 mg"
             android:inputType="textCapSentences" />
 
-        <!-- Momento del día -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Momento del día"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rgMomento"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/rbManana"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Mañana" />
-
-            <RadioButton
-                android:id="@+id/rbTarde"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Tarde" />
-
-            <RadioButton
-                android:id="@+id/rbNoche"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Noche" />
-        </RadioGroup>
-
         <!-- Hora -->
         <TextView
             android:layout_width="wrap_content"

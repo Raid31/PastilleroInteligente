@@ -5,8 +5,6 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,14 +15,13 @@ import com.example.pastillerointeligente.db.PastilleroDbHelper;
 import com.example.pastillerointeligente.models.Horario;
 import com.example.pastillerointeligente.utils.SesionManager;
 
+import java.util.Calendar;
 import java.util.Locale;
 
 public class CrearHorarioActivity extends AppCompatActivity {
 
     private TextView tvTituloPantalla, tvHoraSeleccionada;
     private EditText etMedicamento;
-    private RadioGroup rgMomento;
-    private RadioButton rbManana, rbTarde, rbNoche;
     private Button btnElegirHora, btnGuardar;
     private CheckBox cbTodos;
     private CheckBox[] cbDias; // 0 = Lunes ... 6 = Domingo
@@ -49,10 +46,6 @@ public class CrearHorarioActivity extends AppCompatActivity {
         tvTituloPantalla = findViewById(R.id.tvTituloPantalla);
         tvHoraSeleccionada = findViewById(R.id.tvHoraSeleccionada);
         etMedicamento = findViewById(R.id.etMedicamento);
-        rgMomento = findViewById(R.id.rgMomento);
-        rbManana = findViewById(R.id.rbManana);
-        rbTarde = findViewById(R.id.rbTarde);
-        rbNoche = findViewById(R.id.rbNoche);
         btnElegirHora = findViewById(R.id.btnElegirHora);
         btnGuardar = findViewById(R.id.btnGuardar);
         cbTodos = findViewById(R.id.cbTodos);
@@ -72,26 +65,16 @@ public class CrearHorarioActivity extends AppCompatActivity {
         horarioId = getIntent().getLongExtra("HORARIO_ID", -1);
 
         if (horarioId == -1) {
-            // Valores por defecto para un horario nuevo
-            rbManana.setChecked(true);   // esto deja la hora en 08:00
-            cbTodos.setChecked(true);    // esto marca los 7 días
+            // Horario nuevo: propone la próxima hora en punto y todos los días
+            Calendar ahora = Calendar.getInstance();
+            setHora((ahora.get(Calendar.HOUR_OF_DAY) + 1) % 24, 0);
+            cbTodos.setChecked(true);
         } else {
             cargarHorario();
         }
     }
 
     private void configurarListeners() {
-        // Al elegir el momento del día se sugiere una hora
-        rgMomento.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rbManana) {
-                setHora(8, 0);
-            } else if (checkedId == R.id.rbTarde) {
-                setHora(14, 0);
-            } else if (checkedId == R.id.rbNoche) {
-                setHora(20, 0);
-            }
-        });
-
         btnElegirHora.setOnClickListener(v ->
                 new TimePickerDialog(
                         this,
@@ -139,12 +122,6 @@ public class CrearHorarioActivity extends AppCompatActivity {
         etMedicamento.setText(horario.getMedicamento());
         activoOriginal = horario.isActivo();
 
-        // Primero el momento (que sugiere una hora) y después la hora real guardada
-        switch (horario.getMomento()) {
-            case "Tarde": rbTarde.setChecked(true); break;
-            case "Noche": rbNoche.setChecked(true); break;
-            default:      rbManana.setChecked(true); break;
-        }
         setHora(horario.getHora(), horario.getMinuto());
 
         actualizandoChecks = true;
@@ -173,7 +150,6 @@ public class CrearHorarioActivity extends AppCompatActivity {
                 horarioId,
                 sesion.getUsuarioId(),
                 medicamento,
-                obtenerMomento(),
                 horaElegida,
                 minutoElegido,
                 dias,
@@ -202,13 +178,6 @@ public class CrearHorarioActivity extends AppCompatActivity {
         minutoElegido = minuto;
         tvHoraSeleccionada.setText(
                 String.format(Locale.getDefault(), "%02d:%02d", hora, minuto));
-    }
-
-    private String obtenerMomento() {
-        int id = rgMomento.getCheckedRadioButtonId();
-        if (id == R.id.rbTarde) return "Tarde";
-        if (id == R.id.rbNoche) return "Noche";
-        return "Mañana";
     }
 
     // Devuelve algo como "1010100" (Lun, Mié, Vie)
