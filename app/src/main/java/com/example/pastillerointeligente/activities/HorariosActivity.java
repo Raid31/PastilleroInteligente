@@ -155,6 +155,10 @@ public class HorariosActivity extends AppCompatActivity
 
         menu.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, menu);
+            popup.getMenu().add("Probar pastillero").setOnMenuItemClickListener(item -> {
+                startActivity(new Intent(this, PruebaEspActivity.class));
+                return true;
+            });
             popup.getMenu().add("Cerrar sesión").setOnMenuItemClickListener(item -> {
                 confirmarCerrarSesion();
                 return true;
