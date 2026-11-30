@@ -1,14 +1,20 @@
 package com.example.pastillerointeligente.activities;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatImageButton;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,16 +28,32 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.util.ArrayList;
 import java.util.List;
 
-public class HorariosActivity extends AppCompatActivity implements HorarioAdapter.OnHorarioListener {
+public class HorariosActivity extends AppCompatActivity
+        implements HorarioAdapter.OnHorarioListener {
 
-    private TextView tvSaludo, tvVacio;
-    private Button btnCerrarSesion;
+    private TextView tvVacio;
     private RecyclerView rvHorarios;
-    private FloatingActionButton fabAgregar;
-
     private PastilleroDbHelper dbHelper;
     private SesionManager sesion;
     private HorarioAdapter adapter;
+
+    private View puntoConexion;
+    private TextView textoConexion;
+
+    private enum EstadoPastillero {
+        SIN_VINCULAR("Sin vincular", Color.rgb(117, 117, 117)),
+        CONECTADO("Conectado", Color.rgb(46, 125, 50)),
+        SIN_COMUNICACION("Sin comunicación", Color.rgb(198, 40, 40)),
+        SIN_VERIFICAR("Sin verificar", Color.rgb(117, 117, 117));
+
+        private final String etiqueta;
+        private final int color;
+
+        EstadoPastillero(String etiqueta, int color) {
+            this.etiqueta = etiqueta;
+            this.color = color;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,13 +63,17 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         dbHelper = new PastilleroDbHelper(this);
         sesion = new SesionManager(this);
 
-        tvSaludo = findViewById(R.id.tvSaludo);
+        TextView tvSaludo = findViewById(R.id.tvSaludo);
         tvVacio = findViewById(R.id.tvVacio);
-        btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
         rvHorarios = findViewById(R.id.rvHorarios);
-        fabAgregar = findViewById(R.id.fabAgregar);
+        FloatingActionButton fabAgregar = findViewById(R.id.fabAgregar);
 
         tvSaludo.setText("Hola, " + sesion.getNombre());
+
+        // Obtiene el botón desde el XML antes de usarlo.
+        View botonSalir = findViewById(R.id.btnCerrarSesion);
+        configurarCabeceraPastillero(botonSalir);
+        mostrarEstadoPastillero(EstadoPastillero.SIN_VINCULAR);
 
         adapter = new HorarioAdapter(new ArrayList<>(), this);
         rvHorarios.setLayoutManager(new LinearLayoutManager(this));
@@ -55,11 +81,8 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
 
         fabAgregar.setOnClickListener(v ->
                 startActivity(new Intent(this, CrearHorarioActivity.class)));
-
-        btnCerrarSesion.setOnClickListener(v -> confirmarCerrarSesion());
     }
 
-    // Se recarga cada vez que se vuelve a esta pantalla (por ejemplo, después de crear o editar)
     @Override
     protected void onResume() {
         super.onResume();
@@ -71,8 +94,6 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         adapter.actualizarLista(lista);
         tvVacio.setVisibility(lista.isEmpty() ? View.VISIBLE : View.GONE);
     }
-
-    // ===================== Acciones de cada tarjeta =====================
 
     @Override
     public void onEditar(Horario horario) {
@@ -101,11 +122,61 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         horario.setActivo(activo);
         dbHelper.actualizarHorario(horario);
         rvHorarios.post(this::cargarHorarios);
-        Toast.makeText(this, activo ? "Horario activado" : "Horario pausado",
-                Toast.LENGTH_SHORT).show();
+
+        String mensaje = activo ? "Horario activado" : "Horario pausado";
+        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
     }
 
-    // ===================== Sesión =====================
+    private void configurarCabeceraPastillero(View botonSalir) {
+        ViewGroup contenedor = (ViewGroup) botonSalir.getParent();
+        int posicion = contenedor.indexOfChild(botonSalir);
+        ViewGroup.LayoutParams parametros = botonSalir.getLayoutParams();
+
+        LinearLayout cabecera = new LinearLayout(this);
+        cabecera.setId(botonSalir.getId());
+        cabecera.setOrientation(LinearLayout.HORIZONTAL);
+        cabecera.setGravity(Gravity.CENTER_VERTICAL);
+
+        puntoConexion = new View(this);
+        LinearLayout.LayoutParams parametrosPunto =
+                new LinearLayout.LayoutParams(dp(9), dp(9));
+        parametrosPunto.setMarginEnd(dp(6));
+        cabecera.addView(puntoConexion, parametrosPunto);
+
+        textoConexion = new TextView(this);
+        textoConexion.setTextSize(12);
+        cabecera.addView(textoConexion);
+
+        AppCompatImageButton menu = new AppCompatImageButton(this);
+        menu.setImageResource(android.R.drawable.ic_menu_more);
+        menu.setColorFilter(textoConexion.getCurrentTextColor());
+        menu.setContentDescription("Más opciones");
+        cabecera.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        menu.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(this, menu);
+            popup.getMenu().add("Cerrar sesión").setOnMenuItemClickListener(item -> {
+                confirmarCerrarSesion();
+                return true;
+            });
+            popup.show();
+        });
+
+        // Mantiene los márgenes y las restricciones de la vista original.
+        parametros.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        parametros.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        contenedor.removeView(botonSalir);
+        contenedor.addView(cabecera, posicion, parametros);
+    }
+
+    private void mostrarEstadoPastillero(EstadoPastillero estado) {
+        GradientDrawable circulo = new GradientDrawable();
+        circulo.setShape(GradientDrawable.OVAL);
+        circulo.setColor(estado.color);
+
+        puntoConexion.setBackground(circulo);
+        textoConexion.setText(estado.etiqueta);
+    }
 
     private void confirmarCerrarSesion() {
         new AlertDialog.Builder(this)
@@ -113,12 +184,18 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
                 .setMessage("¿Quieres cerrar tu sesión?")
                 .setPositiveButton("Salir", (dialog, which) -> {
                     sesion.cerrarSesion();
+
                     Intent intent = new Intent(this, LoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
     }
 }
