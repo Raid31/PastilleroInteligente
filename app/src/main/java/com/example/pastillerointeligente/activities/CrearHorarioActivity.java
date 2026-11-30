@@ -14,6 +14,7 @@ import com.example.pastillerointeligente.R;
 import com.example.pastillerointeligente.db.PastilleroDbHelper;
 import com.example.pastillerointeligente.models.Horario;
 import com.example.pastillerointeligente.utils.SesionManager;
+import com.example.pastillerointeligente.utils.AlarmaHelper;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -162,11 +163,15 @@ public class CrearHorarioActivity extends AppCompatActivity {
                 Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
                 return;
             }
+            horario.setId(nuevoId); // la alarma necesita el id real
             Toast.makeText(this, "Horario creado", Toast.LENGTH_SHORT).show();
         } else {
             dbHelper.actualizarHorario(horario);
             Toast.makeText(this, "Horario actualizado", Toast.LENGTH_SHORT).show();
         }
+
+        // Programa (o reprograma) la alarma de este horario
+        AlarmaHelper.programar(this, horario);
 
         finish(); // vuelve a la lista, que se recarga en onResume
     }
