@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "421213942466",
+    "firebase_url": "https://pastillero-inteligente-5ae33-default-rtdb.firebaseio.com",
+    "project_id": "pastillero-inteligente-5ae33",
+    "storage_bucket": "pastillero-inteligente-5ae33.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:421213942466:android:6e04e9f0c97f768644c15b",
+        "android_client_info": {
+          "package_name": "com.example.pastillerointeligente"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwlkYCwS5c0p8wbFp0q7wUyT22J3f_PdU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
