@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Contraseña (mínimo 4 caracteres)"
+            android:hint="Contraseña (mínimo 6 caracteres)"
             android:inputType="textPassword" />
 
         <EditText

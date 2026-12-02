@@ -32,6 +32,7 @@ import com.example.pastillerointeligente.utils.AlarmaHelper;
 import com.example.pastillerointeligente.utils.NotificacionHelper;
 import com.example.pastillerointeligente.utils.SesionManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -222,6 +223,7 @@ public class HorariosActivity extends AppCompatActivity
                 .setPositiveButton("Salir", (dialog, which) -> {
                     AlarmaHelper.cancelarTodos(this, sesion.getUsuarioId());
                     sesion.cerrarSesion();
+                    FirebaseAuth.getInstance().signOut();
 
                     Intent intent = new Intent(this, LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK

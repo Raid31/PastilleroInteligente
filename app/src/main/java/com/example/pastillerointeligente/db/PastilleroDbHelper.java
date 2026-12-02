@@ -125,6 +125,38 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
         return nombre;
     }
 
+    // Busca el usuario local por correo; si no existe, lo crea.
+    // Se usa con Firebase: la contraseña la valida Firebase, no SQLite.
+    public long obtenerOCrearUsuarioLocal(String nombre, String correo) {
+        SQLiteDatabase db = getWritableDatabase();
+        Cursor cursor = db.query(
+                UsuarioEntry.TABLE_NAME,
+                new String[]{UsuarioEntry._ID},
+                UsuarioEntry.COLUMN_CORREO + " = ?",
+                new String[]{correo},
+                null, null, null);
+
+        long id = -1;
+        if (cursor.moveToFirst()) {
+            id = cursor.getLong(cursor.getColumnIndexOrThrow(UsuarioEntry._ID));
+        }
+        cursor.close();
+
+        ContentValues values = new ContentValues();
+        values.put(UsuarioEntry.COLUMN_NOMBRE, nombre);
+
+        if (id != -1) {
+            // Ya existía: solo actualiza el nombre
+            db.update(UsuarioEntry.TABLE_NAME, values,
+                    UsuarioEntry._ID + " = ?", new String[]{String.valueOf(id)});
+            return id;
+        }
+
+        values.put(UsuarioEntry.COLUMN_CORREO, correo);
+        values.put(UsuarioEntry.COLUMN_PASSWORD, ""); // la contraseña vive en Firebase
+        return db.insert(UsuarioEntry.TABLE_NAME, null, values);
+    }
+
     // =========================== HORARIOS ===========================
 
     public long insertarHorario(Horario horario) {
