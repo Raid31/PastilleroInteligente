@@ -34,6 +34,12 @@ import com.example.pastillerointeligente.utils.SesionManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+
+import com.example.pastillerointeligente.utils.DesarrolladorHelper;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +54,7 @@ public class HorariosActivity extends AppCompatActivity
 
     private View puntoConexion;
     private TextView textoConexion;
+    private boolean esDesarrollador = false;
 
     private enum EstadoPastillero {
         SIN_VINCULAR("Sin vincular", Color.rgb(117, 117, 117)),
@@ -89,6 +96,13 @@ public class HorariosActivity extends AppCompatActivity
 
         tvSaludo.setText("Hola, " + sesion.getNombre());
 
+        // Si la cuenta es de desarrollador, se activan las herramientas de prueba
+        DesarrolladorHelper.verificar(esDev -> {
+            esDesarrollador = esDev;
+            if (esDev) {
+                tvSaludo.setText("Hola, " + sesion.getNombre() + " · modo desarrollador");
+            }
+        });
         // Obtiene el botón desde el XML antes de usarlo.
         View botonSalir = findViewById(R.id.btnCerrarSesion);
         configurarCabeceraPastillero(botonSalir);
@@ -189,10 +203,26 @@ public class HorariosActivity extends AppCompatActivity
 
         menu.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, menu);
-            popup.getMenu().add("Probar pastillero").setOnMenuItemClickListener(item -> {
-                startActivity(new Intent(this, PruebaEspActivity.class));
-                return true;
-            });
+
+            // Solo las cuentas de desarrollador ven las herramientas de prueba
+            if (esDesarrollador) {
+                android.view.SubMenu herramientas =
+                        popup.getMenu().addSubMenu("Herramientas de desarrollo");
+
+                herramientas.add("Probar pastillero").setOnMenuItemClickListener(item -> {
+                    startActivity(new Intent(this, PruebaEspActivity.class));
+                    return true;
+                });
+
+                herramientas.add("Copiar mi UID").setOnMenuItemClickListener(item -> {
+                    ClipboardManager portapapeles =
+                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    portapapeles.setPrimaryClip(ClipData.newPlainText("uid", sesion.getUid()));
+                    Toast.makeText(this, "UID copiado", Toast.LENGTH_SHORT).show();
+                    return true;
+                });
+            }
+
             popup.getMenu().add("Cerrar sesión").setOnMenuItemClickListener(item -> {
                 confirmarCerrarSesion();
                 return true;

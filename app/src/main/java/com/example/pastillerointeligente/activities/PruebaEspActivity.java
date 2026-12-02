@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.example.pastillerointeligente.utils.DesarrolladorHelper;
 
 public class PruebaEspActivity extends AppCompatActivity {
 
@@ -54,6 +55,12 @@ public class PruebaEspActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_prueba_esp);
+        DesarrolladorHelper.verificar(esDev -> {
+            if (!esDev) {
+                Toast.makeText(this, "Solo para desarrolladores", Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
 
         dbHelper = new PastilleroDbHelper(this);
         sesion = new SesionManager(this);
