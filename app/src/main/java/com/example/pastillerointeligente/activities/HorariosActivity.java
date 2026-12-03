@@ -161,7 +161,7 @@ public class HorariosActivity extends AppCompatActivity
         navInferior.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_historial) {
-                proximamente("Historial");
+                startActivity(new Intent(this, HistorialActivity.class));
                 return false;
             }
             if (id == R.id.nav_pastillero) {
