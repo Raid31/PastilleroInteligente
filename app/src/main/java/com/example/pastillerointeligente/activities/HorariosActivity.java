@@ -1,16 +1,16 @@
 package com.example.pastillerointeligente.activities;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.view.SubMenu;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -18,9 +18,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,47 +31,34 @@ import com.example.pastillerointeligente.adapters.HorarioAdapter;
 import com.example.pastillerointeligente.db.PastilleroDbHelper;
 import com.example.pastillerointeligente.models.Horario;
 import com.example.pastillerointeligente.utils.AlarmaHelper;
+import com.example.pastillerointeligente.utils.DesarrolladorHelper;
 import com.example.pastillerointeligente.utils.NotificacionHelper;
 import com.example.pastillerointeligente.utils.SesionManager;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-
-import com.example.pastillerointeligente.utils.DesarrolladorHelper;
-
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class HorariosActivity extends AppCompatActivity
         implements HorarioAdapter.OnHorarioListener {
 
-    private TextView tvVacio;
+    private static final Locale ES = Locale.forLanguageTag("es-CL");
+
+    private TextView tvFecha, tvSaludo, tvModoDev, tvCantidad, tvVacio;
+    private TextView tvProximaHora, tvProximaMedicamento, tvProximaFalta;
     private RecyclerView rvHorarios;
+    private BottomNavigationView navInferior;
+
     private PastilleroDbHelper dbHelper;
     private SesionManager sesion;
     private HorarioAdapter adapter;
-
-    private View puntoConexion;
-    private TextView textoConexion;
     private boolean esDesarrollador = false;
-
-    private enum EstadoPastillero {
-        SIN_VINCULAR("Sin vincular", Color.rgb(117, 117, 117)),
-        CONECTADO("Conectado", Color.rgb(46, 125, 50)),
-        SIN_COMUNICACION("Sin comunicación", Color.rgb(198, 40, 40)),
-        SIN_VERIFICAR("Sin verificar", Color.rgb(117, 117, 117));
-
-        private final String etiqueta;
-        private final int color;
-
-        EstadoPastillero(String etiqueta, int color) {
-            this.etiqueta = etiqueta;
-            this.color = color;
-        }
-    }
 
     // Pide el permiso de notificaciones (Android 13 o superior)
     private final ActivityResultLauncher<String> permisoNotificaciones =
@@ -89,24 +78,30 @@ public class HorariosActivity extends AppCompatActivity
         dbHelper = new PastilleroDbHelper(this);
         sesion = new SesionManager(this);
 
-        TextView tvSaludo = findViewById(R.id.tvSaludo);
+        tvFecha = findViewById(R.id.tvFecha);
+        tvSaludo = findViewById(R.id.tvSaludo);
+        tvModoDev = findViewById(R.id.tvModoDev);
+        tvCantidad = findViewById(R.id.tvCantidad);
         tvVacio = findViewById(R.id.tvVacio);
+        tvProximaHora = findViewById(R.id.tvProximaHora);
+        tvProximaMedicamento = findViewById(R.id.tvProximaMedicamento);
+        tvProximaFalta = findViewById(R.id.tvProximaFalta);
         rvHorarios = findViewById(R.id.rvHorarios);
-        FloatingActionButton fabAgregar = findViewById(R.id.fabAgregar);
+        navInferior = findViewById(R.id.navInferior);
+        ImageButton btnMenu = findViewById(R.id.btnMenu);
+        ExtendedFloatingActionButton fabAgregar = findViewById(R.id.fabAgregar);
+        View cardPastillero = findViewById(R.id.cardPastillero);
 
+        ajustarBordesPantalla();
+
+        tvFecha.setText(fechaDeHoy());
         tvSaludo.setText("Hola, " + sesion.getNombre());
 
-        // Si la cuenta es de desarrollador, se activan las herramientas de prueba
+        // Las cuentas de desarrollador ven la etiqueta y las herramientas de prueba
         DesarrolladorHelper.verificar(esDev -> {
             esDesarrollador = esDev;
-            if (esDev) {
-                tvSaludo.setText("Hola, " + sesion.getNombre() + " · modo desarrollador");
-            }
+            tvModoDev.setVisibility(esDev ? View.VISIBLE : View.GONE);
         });
-        // Obtiene el botón desde el XML antes de usarlo.
-        View botonSalir = findViewById(R.id.btnCerrarSesion);
-        configurarCabeceraPastillero(botonSalir);
-        mostrarEstadoPastillero(EstadoPastillero.SIN_VINCULAR);
 
         adapter = new HorarioAdapter(new ArrayList<>(), this);
         rvHorarios.setLayoutManager(new LinearLayoutManager(this));
@@ -114,6 +109,24 @@ public class HorariosActivity extends AppCompatActivity
 
         fabAgregar.setOnClickListener(v ->
                 startActivity(new Intent(this, CrearHorarioActivity.class)));
+
+        btnMenu.setOnClickListener(this::mostrarMenu);
+
+        cardPastillero.setOnClickListener(v -> proximamente("Vincular pastillero"));
+
+        navInferior.setSelectedItemId(R.id.nav_inicio);
+        navInferior.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_historial) {
+                proximamente("Historial");
+                return false;
+            }
+            if (id == R.id.nav_pastillero) {
+                proximamente("Pastillero");
+                return false;
+            }
+            return true;
+        });
 
         // Notificaciones y alarmas
         NotificacionHelper.crearCanal(this);
@@ -127,19 +140,81 @@ public class HorariosActivity extends AppCompatActivity
         cargarHorarios();
     }
 
+    // ===================== Datos en pantalla =====================
+
     private void cargarHorarios() {
         List<Horario> lista = dbHelper.obtenerHorarios(sesion.getUsuarioId());
         adapter.actualizarLista(lista);
+
+        int activos = 0;
+        for (Horario h : lista) {
+            if (h.isActivo()) activos++;
+        }
+
+        tvCantidad.setText(activos + (activos == 1 ? " activo" : " activos"));
         tvVacio.setVisibility(lista.isEmpty() ? View.VISIBLE : View.GONE);
+        mostrarProximaDosis(lista);
     }
 
-    private void pedirPermisoNotificaciones() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS);
+    // Busca, entre los horarios activos, la toma que viene antes
+    private void mostrarProximaDosis(List<Horario> lista) {
+        Horario proximo = null;
+        long proximaHora = Long.MAX_VALUE;
+
+        for (Horario h : lista) {
+            if (!h.isActivo()) continue;
+            long momento = AlarmaHelper.calcularProximaAlarma(h);
+            if (momento != -1 && momento < proximaHora) {
+                proximaHora = momento;
+                proximo = h;
+            }
         }
+
+        if (proximo == null) {
+            tvProximaHora.setText("--:--");
+            tvProximaMedicamento.setText("Sin dosis programadas");
+            tvProximaFalta.setText("Crea tu primer horario");
+            return;
+        }
+
+        tvProximaHora.setText(proximo.getHoraTexto());
+        tvProximaMedicamento.setText(proximo.getMedicamento());
+        tvProximaFalta.setText(textoCuantoFalta(proximaHora));
     }
+
+    // "En 2 h y 15 min", "En 40 min", "Mañana", "El jueves"
+    private String textoCuantoFalta(long momento) {
+        long minutos = (momento - System.currentTimeMillis()) / 60000;
+
+        if (minutos < 60) {
+            return "En " + Math.max(minutos, 1) + " min";
+        }
+        if (minutos < 12 * 60) {
+            long horas = minutos / 60;
+            long resto = minutos % 60;
+            return "En " + horas + " h" + (resto > 0 ? " y " + resto + " min" : "");
+        }
+
+        Calendar hoy = Calendar.getInstance();
+        Calendar dia = Calendar.getInstance();
+        dia.setTimeInMillis(momento);
+
+        if (dia.get(Calendar.DAY_OF_YEAR) == hoy.get(Calendar.DAY_OF_YEAR)) {
+            return "Hoy";
+        }
+        hoy.add(Calendar.DAY_OF_YEAR, 1);
+        if (dia.get(Calendar.DAY_OF_YEAR) == hoy.get(Calendar.DAY_OF_YEAR)) {
+            return "Mañana";
+        }
+        return "El " + new SimpleDateFormat("EEEE", ES).format(new Date(momento));
+    }
+
+    private String fechaDeHoy() {
+        String texto = new SimpleDateFormat("EEEE d 'de' MMMM", ES).format(new Date());
+        return texto.substring(0, 1).toUpperCase(ES) + texto.substring(1);
+    }
+
+    // ===================== Acciones de cada horario =====================
 
     @Override
     public void onEditar(Horario horario) {
@@ -149,7 +224,35 @@ public class HorariosActivity extends AppCompatActivity
     }
 
     @Override
-    public void onEliminar(Horario horario) {
+    public void onOpciones(Horario horario) {
+        String pausar = horario.isActivo() ? "Pausar" : "Activar";
+        String[] opciones = {"Editar", pausar, "Eliminar"};
+
+        new AlertDialog.Builder(this)
+                .setTitle(horario.getMedicamento() + " · " + horario.getHoraTexto())
+                .setItems(opciones, (dialog, cual) -> {
+                    if (cual == 0) {
+                        onEditar(horario);
+                    } else if (cual == 1) {
+                        cambiarActivo(horario);
+                    } else {
+                        confirmarEliminar(horario);
+                    }
+                })
+                .show();
+    }
+
+    private void cambiarActivo(Horario horario) {
+        boolean activo = !horario.isActivo();
+        horario.setActivo(activo);
+        dbHelper.actualizarHorario(horario);
+        AlarmaHelper.programar(this, horario); // si está pausado, la cancela
+        cargarHorarios();
+        Toast.makeText(this, activo ? "Horario activado" : "Horario pausado",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void confirmarEliminar(Horario horario) {
         new AlertDialog.Builder(this)
                 .setTitle("Eliminar horario")
                 .setMessage("¿Seguro que quieres eliminar " + horario.getMedicamento()
@@ -164,86 +267,34 @@ public class HorariosActivity extends AppCompatActivity
                 .show();
     }
 
-    @Override
-    public void onCambiarActivo(Horario horario, boolean activo) {
-        horario.setActivo(activo);
-        dbHelper.actualizarHorario(horario);
-        AlarmaHelper.programar(this, horario); // si está pausado, la cancela
-        rvHorarios.post(this::cargarHorarios);
+    // ===================== Menú ⋮ =====================
 
-        String mensaje = activo ? "Horario activado" : "Horario pausado";
-        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
-    }
+    private void mostrarMenu(View ancla) {
+        PopupMenu popup = new PopupMenu(this, ancla);
 
-    private void configurarCabeceraPastillero(View botonSalir) {
-        ViewGroup contenedor = (ViewGroup) botonSalir.getParent();
-        int posicion = contenedor.indexOfChild(botonSalir);
-        ViewGroup.LayoutParams parametros = botonSalir.getLayoutParams();
+        // Solo las cuentas de desarrollador ven las herramientas de prueba
+        if (esDesarrollador) {
+            SubMenu herramientas = popup.getMenu().addSubMenu("Herramientas de desarrollo");
 
-        LinearLayout cabecera = new LinearLayout(this);
-        cabecera.setId(botonSalir.getId());
-        cabecera.setOrientation(LinearLayout.HORIZONTAL);
-        cabecera.setGravity(Gravity.CENTER_VERTICAL);
-
-        puntoConexion = new View(this);
-        LinearLayout.LayoutParams parametrosPunto =
-                new LinearLayout.LayoutParams(dp(9), dp(9));
-        parametrosPunto.setMarginEnd(dp(6));
-        cabecera.addView(puntoConexion, parametrosPunto);
-
-        textoConexion = new TextView(this);
-        textoConexion.setTextSize(12);
-        cabecera.addView(textoConexion);
-
-        AppCompatImageButton menu = new AppCompatImageButton(this);
-        menu.setImageResource(android.R.drawable.ic_menu_more);
-        menu.setColorFilter(textoConexion.getCurrentTextColor());
-        menu.setContentDescription("Más opciones");
-        cabecera.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(48)));
-
-        menu.setOnClickListener(v -> {
-            PopupMenu popup = new PopupMenu(this, menu);
-
-            // Solo las cuentas de desarrollador ven las herramientas de prueba
-            if (esDesarrollador) {
-                android.view.SubMenu herramientas =
-                        popup.getMenu().addSubMenu("Herramientas de desarrollo");
-
-                herramientas.add("Probar pastillero").setOnMenuItemClickListener(item -> {
-                    startActivity(new Intent(this, PruebaEspActivity.class));
-                    return true;
-                });
-
-                herramientas.add("Copiar mi UID").setOnMenuItemClickListener(item -> {
-                    ClipboardManager portapapeles =
-                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    portapapeles.setPrimaryClip(ClipData.newPlainText("uid", sesion.getUid()));
-                    Toast.makeText(this, "UID copiado", Toast.LENGTH_SHORT).show();
-                    return true;
-                });
-            }
-
-            popup.getMenu().add("Cerrar sesión").setOnMenuItemClickListener(item -> {
-                confirmarCerrarSesion();
+            herramientas.add("Probar pastillero").setOnMenuItemClickListener(item -> {
+                startActivity(new Intent(this, PruebaEspActivity.class));
                 return true;
             });
-            popup.show();
+
+            herramientas.add("Copiar mi UID").setOnMenuItemClickListener(item -> {
+                ClipboardManager portapapeles =
+                        (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                portapapeles.setPrimaryClip(ClipData.newPlainText("uid", sesion.getUid()));
+                Toast.makeText(this, "UID copiado", Toast.LENGTH_SHORT).show();
+                return true;
+            });
+        }
+
+        popup.getMenu().add("Cerrar sesión").setOnMenuItemClickListener(item -> {
+            confirmarCerrarSesion();
+            return true;
         });
-
-        // Mantiene los márgenes y las restricciones de la vista original.
-        parametros.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-        parametros.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        contenedor.removeView(botonSalir);
-        contenedor.addView(cabecera, posicion, parametros);
-    }
-
-    private void mostrarEstadoPastillero(EstadoPastillero estado) {
-        GradientDrawable circulo = new GradientDrawable();
-        circulo.setShape(GradientDrawable.OVAL);
-        circulo.setColor(estado.color);
-
-        puntoConexion.setBackground(circulo);
-        textoConexion.setText(estado.etiqueta);
+        popup.show();
     }
 
     private void confirmarCerrarSesion() {
@@ -256,8 +307,7 @@ public class HorariosActivity extends AppCompatActivity
                     FirebaseAuth.getInstance().signOut();
 
                     Intent intent = new Intent(this, LoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
                 })
@@ -265,7 +315,29 @@ public class HorariosActivity extends AppCompatActivity
                 .show();
     }
 
-    private int dp(int valor) {
-        return Math.round(valor * getResources().getDisplayMetrics().density);
+    // ===================== Auxiliares =====================
+
+    // Con Android 15+ la app ocupa toda la pantalla: se deja espacio para
+    // la barra de estado (arriba) y la barra de navegación del teléfono (abajo)
+    private void ajustarBordesPantalla() {
+        View raiz = findViewById(R.id.raiz);
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, insets) -> {
+            Insets barras = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(barras.left, barras.top, barras.right, 0);
+            navInferior.setPadding(0, 0, 0, barras.bottom);
+            return insets;
+        });
+    }
+
+    private void pedirPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private void proximamente(String pantalla) {
+        Toast.makeText(this, pantalla + ": próximamente", Toast.LENGTH_SHORT).show();
     }
 }

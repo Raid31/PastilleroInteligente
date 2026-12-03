@@ -2,4 +2,19 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta Pastillero Inteligente -->
+    <color name="turquesa">#0A8F7A</color>
+    <color name="turquesa_oscuro">#06604F</color>
+    <color name="turquesa_claro">#E0F4F0</color>
+    <color name="turquesa_texto_claro">#D4F3EC</color>
+    <color name="coral">#FF6B4A</color>
+    <color name="coral_oscuro">#A8361A</color>
+    <color name="coral_claro">#FFE6DF</color>
+    <color name="azul_marino">#13263A</color>
+    <color name="gris_texto">#5B6B7A</color>
+    <color name="gris_borde">#E3E7EB</color>
+    <color name="fondo">#F6F7F9</color>
+    <color name="verde_conectado">#1FA37A</color>
+    <color name="gris_desconectado">#9AA5B1</color>
 </resources>

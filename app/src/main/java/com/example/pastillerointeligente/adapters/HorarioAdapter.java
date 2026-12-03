@@ -3,11 +3,9 @@ package com.example.pastillerointeligente.adapters;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pastillerointeligente.R;
@@ -17,11 +15,10 @@ import java.util.List;
 
 public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioViewHolder> {
 
-    // La Activity implementa esta interfaz para reaccionar a los clics
+    // Tocar = editar · Mantener presionado = opciones (pausar / eliminar)
     public interface OnHorarioListener {
         void onEditar(Horario horario);
-        void onEliminar(Horario horario);
-        void onCambiarActivo(Horario horario, boolean activo);
+        void onOpciones(Horario horario);
     }
 
     private List<Horario> listaHorarios;
@@ -48,17 +45,16 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
         holder.tvMedicamento.setText(horario.getMedicamento());
         holder.tvDias.setText(horario.getDiasTexto());
 
-        // Se quita el listener antes de marcar, para que no se dispare solo
-        holder.swActivo.setOnCheckedChangeListener(null);
-        holder.swActivo.setChecked(horario.isActivo());
-        holder.swActivo.setOnCheckedChangeListener((boton, activo) ->
-                listener.onCambiarActivo(horario, activo));
-
-        // Los horarios pausados se ven más claros
-        holder.itemView.setAlpha(horario.isActivo() ? 1f : 0.5f);
+        // Los horarios pausados se ven más claros y con el chip "Pausado"
+        boolean activo = horario.isActivo();
+        holder.itemView.setAlpha(activo ? 1f : 0.55f);
+        holder.tvEstado.setVisibility(activo ? View.GONE : View.VISIBLE);
 
         holder.itemView.setOnClickListener(v -> listener.onEditar(horario));
-        holder.btnEliminar.setOnClickListener(v -> listener.onEliminar(horario));
+        holder.itemView.setOnLongClickListener(v -> {
+            listener.onOpciones(horario);
+            return true;
+        });
     }
 
     @Override
@@ -72,17 +68,14 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
     }
 
     static class HorarioViewHolder extends RecyclerView.ViewHolder {
-        TextView tvHora, tvMedicamento, tvDias;
-        SwitchCompat swActivo;
-        ImageButton btnEliminar;
+        TextView tvHora, tvMedicamento, tvDias, tvEstado;
 
         HorarioViewHolder(@NonNull View itemView) {
             super(itemView);
             tvHora = itemView.findViewById(R.id.tvHora);
             tvMedicamento = itemView.findViewById(R.id.tvMedicamento);
             tvDias = itemView.findViewById(R.id.tvDias);
-            swActivo = itemView.findViewById(R.id.swActivo);
-            btnEliminar = itemView.findViewById(R.id.btnEliminar);
+            tvEstado = itemView.findViewById(R.id.tvEstado);
         }
     }
 }
