@@ -239,8 +239,7 @@ public class HorariosActivity extends AppCompatActivity
                 for (DataSnapshot h : datos.child("horarios").getChildren()) {
                     Long actualizado = h.child("actualizado").getValue(Long.class);
                     Long confirmado = datos.child("confirmaciones").child(h.getKey()).getValue(Long.class);
-                    recibidos.put(h.getKey(), actualizado != null && actualizado.equals(confirmado));
-                }
+                    recibidos.put(h.getKey(), actualizado != null && confirmado != null && confirmado >= actualizado);                }
 
                 adapter.setRecibidos(recibidos);
                 cargarHorarios();
