@@ -38,6 +38,19 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 
+import android.content.res.ColorStateList;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+
+import com.example.pastillerointeligente.utils.EstadoPastilleroHelper;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -59,6 +72,23 @@ public class HorariosActivity extends AppCompatActivity
     private SesionManager sesion;
     private HorarioAdapter adapter;
     private boolean esDesarrollador = false;
+    private TextView tvPastilleroTitulo, tvPastilleroDetalle;
+    private View vPuntoEstado;
+
+    private DatabaseReference refPastilleroId, refEstado;
+    private ValueEventListener escuchaPastilleroId, escuchaEstado;
+    private String pastilleroId;
+    private Long ultimaConexion;
+
+    private final Handler reloj = new Handler(Looper.getMainLooper());
+    private final Runnable refrescar = new Runnable() {
+        @Override
+        public void run() {
+            pintarTarjetaPastillero();
+            cargarHorarios(); // también actualiza "En X min" de la próxima dosis
+            reloj.postDelayed(this, 30_000);
+        }
+    };
 
     // Pide el permiso de notificaciones (Android 13 o superior)
     private final ActivityResultLauncher<String> permisoNotificaciones =
@@ -113,8 +143,15 @@ public class HorariosActivity extends AppCompatActivity
 
         btnMenu.setOnClickListener(this::mostrarMenu);
 
-        cardPastillero.setOnClickListener(v -> proximamente("Vincular pastillero"));
+        tvPastilleroTitulo = findViewById(R.id.tvPastilleroTitulo);
+        tvPastilleroDetalle = findViewById(R.id.tvPastilleroDetalle);
+        vPuntoEstado = findViewById(R.id.vPuntoEstado);
 
+        cardPastillero.setOnClickListener(v ->
+                startActivity(new Intent(this, PastilleroActivity.class)));
+
+        refPastilleroId = FirebaseDatabase.getInstance()
+                .getReference("usuarios").child(sesion.getUid()).child("pastilleroId");
         navInferior.setSelectedItemId(R.id.nav_inicio);
         navInferior.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -123,7 +160,7 @@ public class HorariosActivity extends AppCompatActivity
                 return false;
             }
             if (id == R.id.nav_pastillero) {
-                proximamente("Pastillero");
+                startActivity(new Intent(this, PastilleroActivity.class));
                 return false;
             }
             return true;
@@ -139,6 +176,93 @@ public class HorariosActivity extends AppCompatActivity
     protected void onResume() {
         super.onResume();
         cargarHorarios();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        // Escucha en vivo si la cuenta tiene pastillero y su estado
+        escuchaPastilleroId = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                String id = datos.getValue(String.class);
+                if (id == null) {
+                    dejarDeEscucharEstado();
+                    pastilleroId = null;
+                    ultimaConexion = null;
+                    pintarTarjetaPastillero();
+                } else if (!id.equals(pastilleroId) || escuchaEstado == null) {
+                    escucharEstado(id);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) { }
+        };
+        refPastilleroId.addValueEventListener(escuchaPastilleroId);
+        reloj.post(refrescar);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        refPastilleroId.removeEventListener(escuchaPastilleroId);
+        dejarDeEscucharEstado();
+        reloj.removeCallbacks(refrescar);
+    }
+
+    private void escucharEstado(String id) {
+        dejarDeEscucharEstado();
+        pastilleroId = id;
+        ultimaConexion = null;
+        pintarTarjetaPastillero();
+
+        refEstado = FirebaseDatabase.getInstance()
+                .getReference("pastilleros").child(id).child("estado").child("ultimaConexion");
+        escuchaEstado = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                ultimaConexion = datos.getValue(Long.class);
+                pintarTarjetaPastillero();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) { }
+        };
+        refEstado.addValueEventListener(escuchaEstado);
+    }
+
+    private void dejarDeEscucharEstado() {
+        if (refEstado != null && escuchaEstado != null) {
+            refEstado.removeEventListener(escuchaEstado);
+        }
+        refEstado = null;
+        escuchaEstado = null;
+    }
+
+    // Gris = sin vincular · Verde = conectado · Coral = sin comunicación
+    private void pintarTarjetaPastillero() {
+        int color;
+
+        if (pastilleroId == null) {
+            tvPastilleroTitulo.setText("Sin pastillero vinculado");
+            tvPastilleroDetalle.setText("Toca para vincular");
+            color = R.color.gris_desconectado;
+        } else if (EstadoPastilleroHelper.estaConectado(ultimaConexion)) {
+            tvPastilleroTitulo.setText("Pastillero conectado");
+            tvPastilleroDetalle.setText(pastilleroId);
+            color = R.color.verde_conectado;
+        } else {
+            tvPastilleroTitulo.setText(ultimaConexion == null
+                    ? "Esperando al pastillero" : "Pastillero sin comunicación");
+            tvPastilleroDetalle.setText(pastilleroId + " · "
+                    + EstadoPastilleroHelper.textoUltimaConexion(ultimaConexion));
+            color = ultimaConexion == null ? R.color.gris_desconectado : R.color.coral;
+        }
+
+        vPuntoEstado.setBackgroundTintList(
+                ColorStateList.valueOf(ContextCompat.getColor(this, color)));
     }
 
     // ===================== Datos en pantalla =====================
