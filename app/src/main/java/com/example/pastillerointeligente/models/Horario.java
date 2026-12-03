@@ -10,22 +10,29 @@ public class Horario {
     private int hora;
     private int minuto;
     private String dias;      // 7 caracteres: Lun, Mar, Mié, Jue, Vie, Sáb, Dom
+    private int toma;         // 1 = compuerta 1, 2 = compuerta 2
     private boolean activo;
 
     public Horario(long id, long usuarioId, String medicamento,
-                   int hora, int minuto, String dias, boolean activo) {
+                   int hora, int minuto, String dias, int toma, boolean activo) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.medicamento = medicamento;
         this.hora = hora;
         this.minuto = minuto;
         this.dias = dias;
+        this.toma = toma;
         this.activo = activo;
     }
 
     // Texto tipo "08:30"
     public String getHoraTexto() {
         return String.format(Locale.getDefault(), "%02d:%02d", hora, minuto);
+    }
+
+    // Texto tipo "Toma 1"
+    public String getTomaTexto() {
+        return "Toma " + toma;
     }
 
     // Texto tipo "Lun, Mié, Vie" o "Todos los días"
@@ -66,6 +73,9 @@ public class Horario {
 
     public String getDias() { return dias; }
     public void setDias(String dias) { this.dias = dias; }
+
+    public int getToma() { return toma; }
+    public void setToma(int toma) { this.toma = toma; }
 
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }

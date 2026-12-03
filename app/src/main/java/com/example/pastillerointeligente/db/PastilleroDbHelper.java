@@ -19,8 +19,7 @@ import java.util.List;
 public class PastilleroDbHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pastillero.db";
-    private static final int DATABASE_VERSION = 2;
-
+    private static final int DATABASE_VERSION = 3;
     private static final String SQL_CREATE_USUARIOS =
             "CREATE TABLE " + UsuarioEntry.TABLE_NAME + " (" +
                     UsuarioEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -36,6 +35,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                     HorarioEntry.COLUMN_HORA + " INTEGER NOT NULL, " +
                     HorarioEntry.COLUMN_MINUTO + " INTEGER NOT NULL, " +
                     HorarioEntry.COLUMN_DIAS + " TEXT NOT NULL, " +
+                    HorarioEntry.COLUMN_TOMA + " INTEGER NOT NULL DEFAULT 1, " +
                     HorarioEntry.COLUMN_ACTIVO + " INTEGER NOT NULL DEFAULT 1, " +
                     HorarioEntry.COLUMN_SINCRONIZADO + " INTEGER NOT NULL DEFAULT 0, " +
                     "FOREIGN KEY(" + HorarioEntry.COLUMN_USUARIO_ID + ") REFERENCES " +
@@ -60,9 +60,16 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
-            // Versión 2: se quitó la columna "momento". Se recrea solo la tabla de horarios.
+            // Versión 2: se quitó la columna "momento". Se recrea la tabla
+            // (ya con la columna "toma" de la versión 3).
             db.execSQL("DROP TABLE IF EXISTS " + HorarioEntry.TABLE_NAME);
             db.execSQL(SQL_CREATE_HORARIOS);
+            return;
+        }
+        if (oldVersion < 3) {
+            // Versión 3: se agrega "toma". Los horarios existentes quedan en Toma 1.
+            db.execSQL("ALTER TABLE " + HorarioEntry.TABLE_NAME + " ADD COLUMN "
+                    + HorarioEntry.COLUMN_TOMA + " INTEGER NOT NULL DEFAULT 1");
         }
     }
 
@@ -218,6 +225,21 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
         return horario;
     }
 
+    // Devuelve un horario activo que ya use la misma toma en alguno de esos días,
+    // o null si no hay choque. "excluirId" sirve al editar (no se compara consigo mismo).
+    public Horario buscarChoqueDeToma(long usuarioId, int toma, String dias, long excluirId) {
+        for (Horario h : obtenerHorarios(usuarioId)) {
+            if (h.getId() == excluirId || !h.isActivo() || h.getToma() != toma) continue;
+
+            for (int i = 0; i < 7 && i < dias.length(); i++) {
+                if (dias.charAt(i) == '1' && h.tomaElDia(i)) {
+                    return h;
+                }
+            }
+        }
+        return null;
+    }
+
     // =========================== AUXILIARES ===========================
 
     private ContentValues horarioAValues(Horario h) {
@@ -227,6 +249,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
         values.put(HorarioEntry.COLUMN_HORA, h.getHora());
         values.put(HorarioEntry.COLUMN_MINUTO, h.getMinuto());
         values.put(HorarioEntry.COLUMN_DIAS, h.getDias());
+        values.put(HorarioEntry.COLUMN_TOMA, h.getToma());
         values.put(HorarioEntry.COLUMN_ACTIVO, h.isActivo() ? 1 : 0);
         return values;
     }
@@ -239,6 +262,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_HORA)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_MINUTO)),
                 c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_DIAS)),
+                c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_TOMA)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_ACTIVO)) == 1);
     }
 

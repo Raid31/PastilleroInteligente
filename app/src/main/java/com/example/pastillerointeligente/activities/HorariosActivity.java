@@ -51,7 +51,7 @@ public class HorariosActivity extends AppCompatActivity
     private static final Locale ES = Locale.forLanguageTag("es-CL");
 
     private TextView tvFecha, tvSaludo, tvModoDev, tvCantidad, tvVacio;
-    private TextView tvProximaHora, tvProximaMedicamento, tvProximaFalta;
+    private TextView tvProximaHora, tvProximaMedicamento, tvProximaFalta, tvProximaToma;
     private RecyclerView rvHorarios;
     private BottomNavigationView navInferior;
 
@@ -86,6 +86,7 @@ public class HorariosActivity extends AppCompatActivity
         tvProximaHora = findViewById(R.id.tvProximaHora);
         tvProximaMedicamento = findViewById(R.id.tvProximaMedicamento);
         tvProximaFalta = findViewById(R.id.tvProximaFalta);
+        tvProximaToma = findViewById(R.id.tvProximaToma);
         rvHorarios = findViewById(R.id.rvHorarios);
         navInferior = findViewById(R.id.navInferior);
         ImageButton btnMenu = findViewById(R.id.btnMenu);
@@ -174,12 +175,15 @@ public class HorariosActivity extends AppCompatActivity
             tvProximaHora.setText("--:--");
             tvProximaMedicamento.setText("Sin dosis programadas");
             tvProximaFalta.setText("Crea tu primer horario");
+            tvProximaToma.setVisibility(View.GONE);
             return;
         }
 
         tvProximaHora.setText(proximo.getHoraTexto());
         tvProximaMedicamento.setText(proximo.getMedicamento());
         tvProximaFalta.setText(textoCuantoFalta(proximaHora));
+        tvProximaToma.setText(proximo.getTomaTexto());
+        tvProximaToma.setVisibility(View.VISIBLE);
     }
 
     // "En 2 h y 15 min", "En 40 min", "Mañana", "El jueves"

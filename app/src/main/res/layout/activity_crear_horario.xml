@@ -1,157 +1,281 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/fondo"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:id="@+id/tvTituloPantalla"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Nuevo horario"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <!-- Medicamento -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Medicamento"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etMedicamento"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Ej: Paracetamol 500 mg"
-            android:inputType="textCapSentences" />
-
-        <!-- Hora -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Hora"
-            android:textStyle="bold" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp">
 
-            <TextView
-                android:id="@+id/tvHoraSeleccionada"
-                android:layout_width="0dp"
+            <!-- Encabezado -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="08:00"
-                android:textSize="36sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnElegirHora"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                <ImageButton
+                    android:id="@+id/btnVolver"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_boton_circular"
+                    android:contentDescription="Volver"
+                    android:src="@drawable/ic_volver" />
+
+                <TextView
+                    android:id="@+id/tvTituloPantalla"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Nuevo horario"
+                    android:textColor="@color/azul_marino"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Medicamento -->
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cambiar hora" />
+                android:layout_marginTop="24dp"
+                android:labelFor="@id/etMedicamento"
+                android:text="Medicamento"
+                android:textColor="@color/azul_marino"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etMedicamento"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_campo"
+                android:hint="Ej: Paracetamol 500 mg"
+                android:inputType="textCapSentences"
+                android:paddingHorizontal="18dp"
+                android:textColor="@color/azul_marino"
+                android:textColorHint="@color/gris_texto"
+                android:textSize="18sp" />
+
+            <!-- Hora -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:text="Hora"
+                android:textColor="@color/azul_marino"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/btnElegirHora"
+                android:layout_width="match_parent"
+                android:layout_height="84dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_campo"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp">
+
+                <TextView
+                    android:id="@+id/tvHoraSeleccionada"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="08:00"
+                    android:textColor="@color/azul_marino"
+                    android:textSize="44sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cambiar"
+                    android:textColor="@color/turquesa_oscuro"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Toma -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:text="¿Qué toma del día es?"
+                android:textColor="@color/azul_marino"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/btnToma1"
+                    android:layout_width="0dp"
+                    android:layout_height="72dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_opcion"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvToma1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Toma 1"
+                        android:textColor="@color/azul_marino"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvToma1Sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Compuerta 1"
+                        android:textColor="@color/gris_texto"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnToma2"
+                    android:layout_width="0dp"
+                    android:layout_height="72dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_opcion"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvToma2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Toma 2"
+                        android:textColor="@color/azul_marino"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvToma2Sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Compuerta 2"
+                        android:textColor="@color/gris_texto"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Días -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Días"
+                    android:textColor="@color/azul_marino"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnTodos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_chip_turquesa"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="Todos los días"
+                    android:textColor="@color/turquesa_oscuro"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/dia0" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="L" android:contentDescription="Lunes" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia1" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="M" android:contentDescription="Martes" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia2" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="X" android:contentDescription="Miércoles" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia3" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="J" android:contentDescription="Jueves" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia4" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="V" android:contentDescription="Viernes" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia5" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="S" android:contentDescription="Sábado" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/dia6" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_margin="3dp" android:gravity="center" android:text="D" android:contentDescription="Domingo" android:textSize="16sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Nota -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/bg_tarjeta"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_info" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Cada día del pastillero tiene 2 compartimientos: uno para cada toma."
+                    android:textColor="@color/gris_texto"
+                    android:textSize="14sp" />
+            </LinearLayout>
         </LinearLayout>
+    </ScrollView>
 
-        <!-- Días -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Días de la semana"
-            android:textStyle="bold" />
-
-        <CheckBox
-            android:id="@+id/cbTodos"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Todos los días" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <CheckBox
-                android:id="@+id/cbLunes"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Lun" />
-
-            <CheckBox
-                android:id="@+id/cbMartes"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Mar" />
-
-            <CheckBox
-                android:id="@+id/cbMiercoles"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Mié" />
-
-            <CheckBox
-                android:id="@+id/cbJueves"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Jue" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <CheckBox
-                android:id="@+id/cbViernes"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Vie" />
-
-            <CheckBox
-                android:id="@+id/cbSabado"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Sáb" />
-
-            <CheckBox
-                android:id="@+id/cbDomingo"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Dom" />
-
-            <!-- Espacio vacío para alinear con la fila de arriba -->
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnGuardar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Guardar horario" />
-
-    </LinearLayout>
-</ScrollView>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnGuardar"
+        android:layout_width="match_parent"
+        android:layout_height="62dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="20dp"
+        android:text="Guardar horario"
+        android:textColor="@color/white"
+        android:textSize="19sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/turquesa"
+        app:cornerRadius="18dp" />
+</LinearLayout>

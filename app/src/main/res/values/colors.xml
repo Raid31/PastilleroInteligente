@@ -17,4 +17,5 @@
     <color name="fondo">#F6F7F9</color>
     <color name="verde_conectado">#1FA37A</color>
     <color name="gris_desconectado">#9AA5B1</color>
+    <color name="gris_campo">#CBD3DA</color>
 </resources>

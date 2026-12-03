@@ -43,7 +43,7 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
 
         holder.tvHora.setText(horario.getHoraTexto());
         holder.tvMedicamento.setText(horario.getMedicamento());
-        holder.tvDias.setText(horario.getDiasTexto());
+        holder.tvDias.setText(horario.getTomaTexto() + " · " + horario.getDiasTexto());
 
         // Los horarios pausados se ven más claros y con el chip "Pausado"
         boolean activo = horario.isActivo();
