@@ -9,6 +9,7 @@ public class SesionManager {
     private static final String KEY_ID = "usuario_id";      // id local (SQLite)
     private static final String KEY_UID = "usuario_uid";    // id de Firebase
     private static final String KEY_NOMBRE = "usuario_nombre";
+    private static final String KEY_PASTILLERO = "pastillero_id";
 
     private final SharedPreferences prefs;
 
@@ -38,6 +39,14 @@ public class SesionManager {
 
     public String getNombre() {
         return prefs.getString(KEY_NOMBRE, "");
+    }
+
+    public String getPastilleroId() {
+        return prefs.getString(KEY_PASTILLERO, null);
+    }
+
+    public void setPastilleroId(String pastilleroId) {
+        prefs.edit().putString(KEY_PASTILLERO, pastilleroId).apply();
     }
 
     public void cerrarSesion() {

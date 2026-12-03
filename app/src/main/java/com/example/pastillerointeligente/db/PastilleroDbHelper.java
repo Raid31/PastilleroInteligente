@@ -19,7 +19,7 @@ import java.util.List;
 public class PastilleroDbHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "pastillero.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
     private static final String SQL_CREATE_USUARIOS =
             "CREATE TABLE " + UsuarioEntry.TABLE_NAME + " (" +
                     UsuarioEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -38,6 +38,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                     HorarioEntry.COLUMN_TOMA + " INTEGER NOT NULL DEFAULT 1, " +
                     HorarioEntry.COLUMN_ACTIVO + " INTEGER NOT NULL DEFAULT 1, " +
                     HorarioEntry.COLUMN_SINCRONIZADO + " INTEGER NOT NULL DEFAULT 0, " +
+                    HorarioEntry.COLUMN_FIREBASE_ID + " TEXT, " +
                     "FOREIGN KEY(" + HorarioEntry.COLUMN_USUARIO_ID + ") REFERENCES " +
                     UsuarioEntry.TABLE_NAME + "(" + UsuarioEntry._ID + ") ON DELETE CASCADE)";
 
@@ -60,8 +61,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
-            // Versión 2: se quitó la columna "momento". Se recrea la tabla
-            // (ya con la columna "toma" de la versión 3).
+            // Versión 2: se quitó "momento". Se recrea la tabla (ya con toma y firebase_id).
             db.execSQL("DROP TABLE IF EXISTS " + HorarioEntry.TABLE_NAME);
             db.execSQL(SQL_CREATE_HORARIOS);
             return;
@@ -71,8 +71,12 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + HorarioEntry.TABLE_NAME + " ADD COLUMN "
                     + HorarioEntry.COLUMN_TOMA + " INTEGER NOT NULL DEFAULT 1");
         }
+        if (oldVersion < 4) {
+            // Versión 4: se guarda el id de Firebase de cada horario.
+            db.execSQL("ALTER TABLE " + HorarioEntry.TABLE_NAME + " ADD COLUMN "
+                    + HorarioEntry.COLUMN_FIREBASE_ID + " TEXT");
+        }
     }
-
     // =========================== USUARIOS ===========================
 
     public long registrarUsuario(String nombre, String correo, String password) {
@@ -240,6 +244,45 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
         return null;
     }
 
+    // =========================== SINCRONIZACIÓN ===========================
+
+    public void guardarFirebaseId(long horarioId, String firebaseId) {
+        ContentValues values = new ContentValues();
+        values.put(HorarioEntry.COLUMN_FIREBASE_ID, firebaseId);
+        getWritableDatabase().update(HorarioEntry.TABLE_NAME, values,
+                HorarioEntry._ID + " = ?", new String[]{String.valueOf(horarioId)});
+    }
+
+    public void marcarSincronizado(long horarioId, boolean sincronizado) {
+        ContentValues values = new ContentValues();
+        values.put(HorarioEntry.COLUMN_SINCRONIZADO, sincronizado ? 1 : 0);
+        getWritableDatabase().update(HorarioEntry.TABLE_NAME, values,
+                HorarioEntry._ID + " = ?", new String[]{String.valueOf(horarioId)});
+    }
+
+    // Al vincular o cambiar de pastillero, todos se deben subir de nuevo
+    public void marcarTodosSinSincronizar(long usuarioId) {
+        ContentValues values = new ContentValues();
+        values.put(HorarioEntry.COLUMN_SINCRONIZADO, 0);
+        getWritableDatabase().update(HorarioEntry.TABLE_NAME, values,
+                HorarioEntry.COLUMN_USUARIO_ID + " = ?", new String[]{String.valueOf(usuarioId)});
+    }
+
+    public List<Long> obtenerIdsPendientes(long usuarioId) {
+        List<Long> ids = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().query(
+                HorarioEntry.TABLE_NAME,
+                new String[]{HorarioEntry._ID},
+                HorarioEntry.COLUMN_USUARIO_ID + " = ? AND " + HorarioEntry.COLUMN_SINCRONIZADO + " = 0",
+                new String[]{String.valueOf(usuarioId)},
+                null, null, null);
+        while (cursor.moveToNext()) {
+            ids.add(cursor.getLong(0));
+        }
+        cursor.close();
+        return ids;
+    }
+
     // =========================== AUXILIARES ===========================
 
     private ContentValues horarioAValues(Horario h) {
@@ -255,7 +298,7 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
     }
 
     private Horario cursorAHorario(Cursor c) {
-        return new Horario(
+        Horario horario = new Horario(
                 c.getLong(c.getColumnIndexOrThrow(HorarioEntry._ID)),
                 c.getLong(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_USUARIO_ID)),
                 c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_MEDICAMENTO)),
@@ -264,6 +307,10 @@ public class PastilleroDbHelper extends SQLiteOpenHelper {
                 c.getString(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_DIAS)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_TOMA)),
                 c.getInt(c.getColumnIndexOrThrow(HorarioEntry.COLUMN_ACTIVO)) == 1);
+
+        int columnaFirebase = c.getColumnIndexOrThrow(HorarioEntry.COLUMN_FIREBASE_ID);
+        horario.setFirebaseId(c.isNull(columnaFirebase) ? null : c.getString(columnaFirebase));
+        return horario;
     }
 
     // La contraseña se guarda cifrada con SHA-256, no en texto plano

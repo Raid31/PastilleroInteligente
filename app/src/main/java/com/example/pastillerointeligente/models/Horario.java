@@ -12,6 +12,7 @@ public class Horario {
     private String dias;      // 7 caracteres: Lun, Mar, Mié, Jue, Vie, Sáb, Dom
     private int toma;         // 1 = compuerta 1, 2 = compuerta 2
     private boolean activo;
+    private String firebaseId;   // id en Firebase (null si aún no se sube)
 
     public Horario(long id, long usuarioId, String medicamento,
                    int hora, int minuto, String dias, int toma, boolean activo) {
@@ -79,4 +80,6 @@ public class Horario {
 
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public String getFirebaseId() { return firebaseId; }
+    public void setFirebaseId(String firebaseId) { this.firebaseId = firebaseId; }
 }

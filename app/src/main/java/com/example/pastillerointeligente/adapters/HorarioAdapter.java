@@ -6,12 +6,14 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pastillerointeligente.R;
 import com.example.pastillerointeligente.models.Horario;
 
 import java.util.List;
+import java.util.Map;
 
 public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioViewHolder> {
 
@@ -23,6 +25,9 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
 
     private List<Horario> listaHorarios;
     private final OnHorarioListener listener;
+
+    // firebaseId → true si el pastillero ya confirmó. null = sin pastillero vinculado
+    private Map<String, Boolean> recibidos;
 
     public HorarioAdapter(List<Horario> listaHorarios, OnHorarioListener listener) {
         this.listaHorarios = listaHorarios;
@@ -45,16 +50,38 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
         holder.tvMedicamento.setText(horario.getMedicamento());
         holder.tvDias.setText(horario.getTomaTexto() + " · " + horario.getDiasTexto());
 
-        // Los horarios pausados se ven más claros y con el chip "Pausado"
         boolean activo = horario.isActivo();
         holder.itemView.setAlpha(activo ? 1f : 0.55f);
-        holder.tvEstado.setVisibility(activo ? View.GONE : View.VISIBLE);
+        pintarEstado(holder.tvEstado, horario);
 
         holder.itemView.setOnClickListener(v -> listener.onEditar(horario));
         holder.itemView.setOnLongClickListener(v -> {
             listener.onOpciones(horario);
             return true;
         });
+    }
+
+    // Pausado · ✓ Recibido · Pendiente (o nada si no hay pastillero)
+    private void pintarEstado(TextView chip, Horario horario) {
+        if (!horario.isActivo()) {
+            mostrarChip(chip, "Pausado", false);
+            return;
+        }
+        if (recibidos == null) {
+            chip.setVisibility(View.GONE);
+            return;
+        }
+        boolean recibido = horario.getFirebaseId() != null
+                && Boolean.TRUE.equals(recibidos.get(horario.getFirebaseId()));
+        mostrarChip(chip, recibido ? "✓ Recibido" : "Pendiente", recibido);
+    }
+
+    private void mostrarChip(TextView chip, String texto, boolean positivo) {
+        chip.setVisibility(View.VISIBLE);
+        chip.setText(texto);
+        chip.setBackgroundResource(positivo ? R.drawable.bg_chip_turquesa : R.drawable.bg_chip_coral);
+        chip.setTextColor(ContextCompat.getColor(chip.getContext(),
+                positivo ? R.color.turquesa_oscuro : R.color.coral_oscuro));
     }
 
     @Override
@@ -64,6 +91,11 @@ public class HorarioAdapter extends RecyclerView.Adapter<HorarioAdapter.HorarioV
 
     public void actualizarLista(List<Horario> nuevaLista) {
         this.listaHorarios = nuevaLista;
+        notifyDataSetChanged();
+    }
+
+    public void setRecibidos(Map<String, Boolean> recibidos) {
+        this.recibidos = recibidos;
         notifyDataSetChanged();
     }
 

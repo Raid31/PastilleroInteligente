@@ -20,6 +20,7 @@ import com.example.pastillerointeligente.models.Horario;
 import com.example.pastillerointeligente.utils.AlarmaHelper;
 import com.example.pastillerointeligente.utils.SesionManager;
 import com.google.android.material.button.MaterialButton;
+import com.example.pastillerointeligente.utils.SincronizadorHorarios;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -188,6 +189,8 @@ public class CrearHorarioActivity extends AppCompatActivity {
 
         // Programa (o reprograma) la alarma de este horario
         AlarmaHelper.programar(this, horario);
+        // Sube el horario a Firebase para que lo reciba el pastillero
+        SincronizadorHorarios.subir(this, horario.getId());
 
         finish(); // vuelve a la lista, que se recarga en onResume
     }

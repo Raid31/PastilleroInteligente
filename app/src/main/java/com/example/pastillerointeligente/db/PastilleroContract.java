@@ -23,5 +23,6 @@ public final class PastilleroContract {
         public static final String COLUMN_TOMA = "toma";                // 1 o 2 (compuerta)
         public static final String COLUMN_ACTIVO = "activo";            // 1 = activo, 0 = pausado
         public static final String COLUMN_SINCRONIZADO = "sincronizado"; // 1 = enviado al pastillero
+        public static final String COLUMN_FIREBASE_ID = "firebase_id";  // id del horario en Firebase
     }
 }

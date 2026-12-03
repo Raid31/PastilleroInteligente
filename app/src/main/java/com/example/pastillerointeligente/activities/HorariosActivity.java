@@ -51,6 +51,11 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import com.example.pastillerointeligente.utils.SincronizadorHorarios;
+
+import java.util.HashMap;
+import java.util.Map;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -187,10 +192,15 @@ public class HorariosActivity extends AppCompatActivity
             @Override
             public void onDataChange(@NonNull DataSnapshot datos) {
                 String id = datos.getValue(String.class);
+
+                // Guarda el pastillero y sube los horarios pendientes
+                SincronizadorHorarios.alCambiarPastillero(HorariosActivity.this, id);
+
                 if (id == null) {
                     dejarDeEscucharEstado();
                     pastilleroId = null;
                     ultimaConexion = null;
+                    adapter.setRecibidos(null);
                     pintarTarjetaPastillero();
                 } else if (!id.equals(pastilleroId) || escuchaEstado == null) {
                     escucharEstado(id);
@@ -218,12 +228,22 @@ public class HorariosActivity extends AppCompatActivity
         ultimaConexion = null;
         pintarTarjetaPastillero();
 
-        refEstado = FirebaseDatabase.getInstance()
-                .getReference("pastilleros").child(id).child("estado").child("ultimaConexion");
+        refEstado = FirebaseDatabase.getInstance().getReference("pastilleros").child(id);
         escuchaEstado = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot datos) {
-                ultimaConexion = datos.getValue(Long.class);
+                ultimaConexion = datos.child("estado").child("ultimaConexion").getValue(Long.class);
+
+                // Recibido = el ESP32 copió el mismo "actualizado" en confirmaciones
+                Map<String, Boolean> recibidos = new HashMap<>();
+                for (DataSnapshot h : datos.child("horarios").getChildren()) {
+                    Long actualizado = h.child("actualizado").getValue(Long.class);
+                    Long confirmado = datos.child("confirmaciones").child(h.getKey()).getValue(Long.class);
+                    recibidos.put(h.getKey(), actualizado != null && actualizado.equals(confirmado));
+                }
+
+                adapter.setRecibidos(recibidos);
+                cargarHorarios();
                 pintarTarjetaPastillero();
             }
 
@@ -375,6 +395,7 @@ public class HorariosActivity extends AppCompatActivity
         horario.setActivo(activo);
         dbHelper.actualizarHorario(horario);
         AlarmaHelper.programar(this, horario); // si está pausado, la cancela
+        SincronizadorHorarios.subir(this, horario.getId());
         cargarHorarios();
         Toast.makeText(this, activo ? "Horario activado" : "Horario pausado",
                 Toast.LENGTH_SHORT).show();
@@ -387,6 +408,7 @@ public class HorariosActivity extends AppCompatActivity
                         + " de las " + horario.getHoraTexto() + "?")
                 .setPositiveButton("Eliminar", (dialog, which) -> {
                     AlarmaHelper.cancelar(this, horario.getId());
+                    SincronizadorHorarios.eliminar(this, horario); // antes de borrarlo local
                     dbHelper.eliminarHorario(horario.getId());
                     cargarHorarios();
                     Toast.makeText(this, "Horario eliminado", Toast.LENGTH_SHORT).show();
